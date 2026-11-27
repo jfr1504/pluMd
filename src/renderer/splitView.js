@@ -5,12 +5,14 @@ import { livePreview } from './livePreview.js';
 import { tableField } from './tables.js';
 import { blockField } from './plugins/blockRenderers.js';
 import { codeLanguages, codeHighlight } from './highlight.js';
+import { alturaEquivalente } from '../main/alineado.js';
 
 // Vista dividida: el editor de la izquierda en Código y, a la derecha, el mismo documento en Lectura.
 // El panel derecho es un segundo editor de solo lectura. Los dos textos son siempre idénticos: cada cambio
 // de un panel se copia al otro con el mismo conjunto de cambios (la anotación evita que rebote). Así también
 // llegan al texto los cambios que hace la propia vista, como marcar una tarea o editar una celda de tabla.
 const desdeOtroPanel = Annotation.define();
+const MAX_CORRECCIONES = 4; // fotogramas que se sigue ajustando el desplazamiento tras un salto
 
 const extensiones = (onChange) => [
   markdown({ base: markdownLanguage, codeLanguages }),
@@ -32,18 +34,38 @@ export function createSplitView({ main, left, right }) {
   let soltar = null; // quita los avisos de desplazamiento al cerrar
   let pideAvance = false;
 
-  // Desplazamiento proporcional: el panel que se mueve arrastra al otro hasta el mismo punto del texto.
+  // Desplazamiento por posición en el texto: el panel que se mueve arrastra al otro hasta la misma línea.
+  // Se toma la línea que hay arriba del panel de origen y se lleva el otro panel a esa línea, de modo que los
+  // títulos, las tablas y los bloques de código queden enfrentados aunque midan distinto en cada panel.
   const sincronizarScroll = () => {
-    const seguir = (de, a) => () => {
-      if (pideAvance) return;
-      const espacio = de.scrollHeight - de.clientHeight;
-      if (espacio <= 0) return;
-      pideAvance = true;
-      a.scrollTop = (de.scrollTop / espacio) * Math.max(0, a.scrollHeight - a.clientHeight);
-      requestAnimationFrame(() => { pideAvance = false; });
+    // Lleva `a` a la línea que hay arriba de `de` y devuelve cuánto lo ha movido.
+    const alinear = (de, vistaDe, a, vistaA) => {
+      const antes = a.scrollTop;
+      if (de.scrollTop <= 0) a.scrollTop = 0;
+      else {
+        const y = de.getBoundingClientRect().top - vistaDe.documentTop;
+        const origen = vistaDe.lineBlockAtHeight(y);
+        const objetivo = alturaEquivalente(y, origen, (pos) => vistaA.lineBlockAt(pos));
+        a.scrollTop += objetivo - (a.getBoundingClientRect().top - vistaA.documentTop);
+      }
+      return a.scrollTop - antes;
     };
-    const l = seguir(left, right);
-    const r = seguir(right, left);
+    const seguir = (de, vistaDe, a, vistaA) => () => {
+      if (pideAvance) return;
+      if (de.scrollHeight - de.clientHeight <= 0) return;
+      pideAvance = true;
+      // Las alturas de lo que aún no se había dibujado son estimadas: al llegar se miden y se corrige el desvío.
+      let pasadas = 0;
+      const corregir = () => {
+        const movido = alinear(de, vistaDe, a, vistaA);
+        if (Math.abs(movido) > 1 && ++pasadas < MAX_CORRECCIONES) requestAnimationFrame(corregir);
+        else pideAvance = false;
+      };
+      alinear(de, vistaDe, a, vistaA);
+      requestAnimationFrame(corregir);
+    };
+    const l = seguir(left, main, right, mirror);
+    const r = seguir(right, mirror, left, main);
     left.addEventListener('scroll', l, { passive: true });
     right.addEventListener('scroll', r, { passive: true });
     return () => {
