@@ -1,4 +1,4 @@
-PluMd 0.4.2: internal links `[[Note]]` with autocomplete and backlinks, and a faster quick open on large network drives.
+PluMd 0.4.3: split view (code and reading side by side).
 
 The interface is in Spanish; menu names are given as they appear in the app, with their meaning in brackets. [Versión en español: ver `README.es.md`.]
 
@@ -6,13 +6,13 @@ The interface is in Spanish; menu names are given as they appear in the app, wit
 
 Windows (main platform):
 
-- `PluMd-Setup-0.4.2.exe`: installer. Lets you choose the folder, adds a Start menu shortcut and registers `.md` files so they open with a double click.
-- `PluMd-portable-0.4.2.exe`: no installation needed. Download it and run it with a double click.
+- `PluMd-Setup-0.4.3.exe`: installer. Lets you choose the folder, adds a Start menu shortcut and registers `.md` files so they open with a double click.
+- `PluMd-portable-0.4.3.exe`: no installation needed. Download it and run it with a double click.
 
 Linux (experimental, community-supported):
 
-- `PluMd-0.4.2-amd64.deb`: primary format for Debian and Ubuntu, with desktop integration for Markdown files.
-- `PluMd-0.4.2-x86_64.AppImage`: portable alternative. It needs executable permissions (`chmod +x PluMd-*.AppImage`) and FUSE 2. Use the `.deb` if FUSE is unavailable.
+- `PluMd-0.4.3-amd64.deb`: primary format for Debian and Ubuntu, with desktop integration for Markdown files.
+- `PluMd-0.4.3-x86_64.AppImage`: portable alternative. It needs executable permissions (`chmod +x PluMd-*.AppImage`) and FUSE 2. Use the `.deb` if FUSE is unavailable.
 
 `SHA256SUMS.txt` has the checksums of every file in the release. GitHub builds them from the code in this repository. The Linux packages are published only if the Linux build succeeds; a Linux build failure does not block the Windows files.
 
@@ -21,9 +21,13 @@ Linux (experimental, community-supported):
 - None of the files are signed yet. Windows SmartScreen may show "Windows protected your PC": click "More info" and then "Run anyway".
 - The portable version does not register `.md` files. To open them with a double click, use "Open with" on a `.md` file once and choose PluMd, or use the installer.
 - On Ubuntu 24.04 and later, AppArmor may stop the AppImage from starting, because it restricts the user namespaces that Electron's sandbox needs. Follow the application-specific profile guidance in the README; do not disable the Electron sandbox or the global AppArmor restrictions.
-- This is a work-in-progress version (0.4.2): there is no MCP connection or plugin catalogue yet.
+- This is a work-in-progress version (0.4.3): there is no MCP connection or plugin catalogue yet.
 
-## New in 0.4.2
+## New in 0.4.3
+
+- Split view, contributed by @Ohkuninush (Vista > Dividida [View > Split], or Ctrl+\): the Markdown code on the left and the same document in Lectura [Reading] on the right. Typing on the left shows on the right, and ticking a task or editing a table cell on the right changes the text. Both panes scroll together by line of text, so headings, tables and code blocks stay facing each other. Pick Lectura or Código, or press Ctrl+\ again, to leave it. Not available for drawings.
+
+## Changes in 0.4.2
 
 - Internal links, contributed by @Ohkuninush: `[[Note]]`, `[[Note|text]]` and `[[Note#Heading]]`, as in Obsidian. In Lectura [Reading] mode they look like links and Ctrl+click opens the note, offering to create it if it does not exist. Typing `[[` suggests the notes of the open folder. The folder panel has a «Vínculos entrantes» [backlinks] block with the notes that link to the open document. Hovering over one shows the Ctrl+click hint.
 - Quick open (Ctrl+P) and the internal-link index no longer take minutes on a huge folder such as a network drive: the scan stops after 1500 folders or 5 seconds and shows what it has gathered, reading several folders at once. On such a drive the list may be partial; open a project subfolder to get all of it. While the index is being built, typing `[[` shows "Indexando la carpeta…" and the list opens by itself when it is ready.
