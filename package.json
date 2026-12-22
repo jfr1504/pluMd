@@ -1,6 +1,6 @@
 {
   "name": "plumd",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "Editor y visor de Markdown con cinta tipo Word y plugins",
   "main": "src/main/main.js",
   "scripts": {
@@ -24,6 +24,7 @@
   "type": "commonjs",
   "devDependencies": {
     "@excalidraw/excalidraw": "^0.18.1",
+    "@fontsource-variable/newsreader": "^5.3.0",
     "electron": "^45.0.0",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
