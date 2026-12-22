@@ -2,7 +2,7 @@
 // Reglas de seguridad:
 //  - Solo se opera dentro de la carpeta raíz que el usuario eligió, comparando la ruta REAL: un enlace
 //    simbólico o junction que salga de la raíz se trata como fuera de ella.
-//  - Los documentos son de texto (.md, .markdown, .txt); nunca se renombra una carpeta. Una carpeta solo se crea
+//  - Los documentos son de texto (.md, .markdown, .txt, .json); nunca se renombra una carpeta. Una carpeta solo se crea
 //    (un nivel) o se envía a la Papelera, y solo si está en un disco fijo y no guarda nada que el panel no
 //    muestre (otros tipos de fichero, ocultos, enlaces). Nunca la abierta en el panel ni un enlace.
 //  - Crear y copiar nunca sobrescriben nada.
@@ -41,7 +41,7 @@ const fail = (error) => ({ ok: false, error });
 
 const msg = {
   outside: 'La ruta está fuera de la carpeta abierta.',
-  notDoc: 'Solo se pueden gestionar documentos .md, .markdown o .txt.',
+  notDoc: 'Solo se pueden gestionar documentos .md, .markdown, .txt o .json.',
   exists: 'Ya existe un documento con ese nombre.',
   invalidName: 'El nombre no es válido: no puede estar vacío ni llevar \\ / : * ? " < > |',
   unknownMount: 'No se pudo determinar el montaje del documento. No se ha borrado; utiliza el gestor de archivos.',

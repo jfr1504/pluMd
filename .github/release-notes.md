@@ -1,4 +1,4 @@
-PluMd 0.4.3: split view (code and reading side by side).
+PluMd 0.4.4: JSON viewer.
 
 The interface is in Spanish; menu names are given as they appear in the app, with their meaning in brackets. [Versión en español: ver `README.es.md`.]
 
@@ -6,13 +6,13 @@ The interface is in Spanish; menu names are given as they appear in the app, wit
 
 Windows (main platform):
 
-- `PluMd-Setup-0.4.3.exe`: installer. Lets you choose the folder, adds a Start menu shortcut and registers `.md` files so they open with a double click.
-- `PluMd-portable-0.4.3.exe`: no installation needed. Download it and run it with a double click.
+- `PluMd-Setup-0.4.4.exe`: installer. Lets you choose the folder, adds a Start menu shortcut and registers `.md` files so they open with a double click.
+- `PluMd-portable-0.4.4.exe`: no installation needed. Download it and run it with a double click.
 
 Linux (experimental, community-supported):
 
-- `PluMd-0.4.3-amd64.deb`: primary format for Debian and Ubuntu, with desktop integration for Markdown files.
-- `PluMd-0.4.3-x86_64.AppImage`: portable alternative. It needs executable permissions (`chmod +x PluMd-*.AppImage`) and FUSE 2. Use the `.deb` if FUSE is unavailable.
+- `PluMd-0.4.4-amd64.deb`: primary format for Debian and Ubuntu, with desktop integration for Markdown files.
+- `PluMd-0.4.4-x86_64.AppImage`: portable alternative. It needs executable permissions (`chmod +x PluMd-*.AppImage`) and FUSE 2. Use the `.deb` if FUSE is unavailable.
 
 `SHA256SUMS.txt` has the checksums of every file in the release. GitHub builds them from the code in this repository. The Linux packages are published only if the Linux build succeeds; a Linux build failure does not block the Windows files.
 
@@ -21,9 +21,14 @@ Linux (experimental, community-supported):
 - None of the files are signed yet. Windows SmartScreen may show "Windows protected your PC": click "More info" and then "Run anyway".
 - The portable version does not register `.md` files. To open them with a double click, use "Open with" on a `.md` file once and choose PluMd, or use the installer.
 - On Ubuntu 24.04 and later, AppArmor may stop the AppImage from starting, because it restricts the user namespaces that Electron's sandbox needs. Follow the application-specific profile guidance in the README; do not disable the Electron sandbox or the global AppArmor restrictions.
-- This is a work-in-progress version (0.4.3): there is no MCP connection or plugin catalogue yet.
+- This is a work-in-progress version (0.4.4): there is no MCP connection or plugin catalogue yet.
 
-## New in 0.4.3
+## New in 0.4.4
+
+- JSON viewer: `.json` files can now be opened (Abrir, drag and drop, folder panel). The text is shown as code with highlighting, and next to it a read-only tree: collapsible nodes, a search box over keys and values, and a click on any node copies its path (`$.servers[0].host`). Ctrl+\ shows or hides the tree. The Formatear [Format] button rewrites the text with a two-space indent; it refuses to touch files with integers of more than 15 digits, which would lose precision. If the JSON is invalid, the panel shows the error with a link to its line and column. Files with a leading BOM are read correctly. The Markdown formatting groups of the ribbon are dimmed while a `.json` is active. Meant for configuration and API files; JSON with comments (`.jsonc`) is not supported. The installer does not register `.json` files, so double click still opens them with your usual program.
+- Because `.json` now counts as a document, a folder that holds only `.md`, `.markdown`, `.txt` and `.json` files can be deleted from the folder panel (to the Recycle Bin, on fixed disks only, as before).
+
+## Changes in 0.4.3
 
 - Split view, contributed by @Ohkuninush (Vista > Dividida [View > Split], or Ctrl+\): the Markdown code on the left and the same document in Lectura [Reading] on the right. Typing on the left shows on the right, and ticking a task or editing a table cell on the right changes the text. Both panes scroll together by line of text, so headings, tables and code blocks stay facing each other. Pick Lectura or Código, or press Ctrl+\ again, to leave it. Not available for drawings.
 

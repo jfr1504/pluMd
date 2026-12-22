@@ -443,3 +443,32 @@ button.status-item:hover { background: var(--bg-3); color: var(--text); }
 body.draw-active:not(.draw-zen) #focus-exit { display: none !important; }
 body.focus #focus-exit { display: flex; align-items: center; justify-content: center; }
 body.focus #titlebar, body.focus #tabs, body.focus #panels, body.focus #sidebar, body.focus #splitter, body.focus #doctabs, body.focus #statusbar, body.focus #banner { display: none; }
+
+/* Visor de JSON en árbol (panel derecho de los documentos .json) */
+#editor2:has(> .jt) { padding: 0; }
+.jt { font-family: var(--font-mono); font-size: calc(13px * var(--zoom, 1)); color: var(--text); }
+.jt-bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; padding: 8px 10px; background: var(--bg-2); border-bottom: 1px solid var(--border); }
+.jt-search { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--r-s); background: var(--bg); color: var(--text); font: inherit; }
+.jt-btn, .jt-more { border: 1px solid var(--border); border-radius: var(--r-s); background: var(--bg); color: var(--text); font: inherit; padding: 3px 9px; cursor: pointer; white-space: nowrap; }
+.jt-btn:hover, .jt-more:hover { background: var(--bg-3); }
+.jt-more { margin: 2px 0 4px; color: var(--muted); }
+.jt-body { padding: 8px 6px 80px; }
+.jt-row { display: flex; align-items: baseline; gap: 4px; padding-top: 1px; padding-bottom: 1px; border-radius: var(--r-s); cursor: pointer; }
+.jt-row:hover { background: var(--bg-2); }
+.jt-arrow { width: 14px; flex: none; text-align: center; color: var(--muted); user-select: none; }
+.jt-key { color: var(--hl-prop); }
+.jt-sep { color: var(--muted); }
+.jt-sum { color: var(--muted); }
+.jt-cadena { color: var(--hl-string); word-break: break-word; }
+.jt-numero { color: var(--hl-number); }
+.jt-booleano { color: var(--hl-keyword); }
+.jt-nulo { color: var(--muted); font-style: italic; }
+.jt-hit { background: var(--accent-soft); border-radius: 2px; outline: 1px solid var(--accent); }
+.jt-msg { padding: 12px; color: var(--muted); }
+.jt-error { margin: 12px; padding: 12px; border: 1px solid var(--banner-border); background: var(--banner-bg); border-radius: var(--r-m); color: var(--text); }
+.jt-error-title { font-weight: 600; margin-bottom: 4px; }
+.jt-error-msg { margin-bottom: 8px; white-space: pre-wrap; word-break: break-word; }
+
+/* Con un .json activo se atenúan los grupos de la cinta que dan formato Markdown. */
+body.json-active .grp[data-grp="Fuente"], body.json-active .grp[data-grp="Párrafo"], body.json-active .grp[data-grp="Estilos"],
+body.json-active #panel-insert { opacity: .35; pointer-events: none; }

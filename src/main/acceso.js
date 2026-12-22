@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const MD_RE = /\.(md|markdown|txt)$/i;
+const MD_RE = /\.(md|markdown|txt|json)$/i;
 
 const key = (p, platform = process.platform) => {
   const resolved = (platform === 'win32' ? path.win32 : path).resolve(p);
