@@ -197,7 +197,7 @@ ipcMain.handle('file:write', async (_e, { path: file, content, expectedMtimeMs, 
 ipcMain.handle('file:openDialog', async () => {
   const r = await dialog.showOpenDialog(win, {
     properties: ['openFile'],
-    filters: [{ name: 'Markdown', extensions: ['md', 'markdown', 'txt'] }],
+    filters: [{ name: 'Documentos', extensions: ['md', 'markdown', 'txt', 'json'] }],
   });
   if (r.canceled) return null;
   await access.allowFile(r.filePaths[0]);

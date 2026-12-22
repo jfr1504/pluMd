@@ -2,6 +2,7 @@ import { EditorState, Compartment, Prec } from '@codemirror/state';
 import { EditorView, keymap, drawSelection, lineNumbers, placeholder } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, undo, redo, selectAll } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { json } from '@codemirror/lang-json';
 import { searchKeymap, openSearchPanel } from '@codemirror/search';
 import { livePreview, skipHiddenForward } from './livePreview.js';
 import { tableField, tableCellAt } from './tables.js';
@@ -32,6 +33,8 @@ import { parseWikilinks } from '../main/wikilinks.js';
 import { refrescar, olvidar, aDondeApunta } from './wikilinkIndex.js';
 import { createBacklinks } from './backlinks.js';
 import { createSplitView } from './splitView.js';
+import { createJsonView } from './jsonView.js';
+import { esJson, formatear } from './jsonModelo.mjs';
 import { esExcalidraw, parseExcalidraw, serializeExcalidraw, ESCENA_VACIA } from './excalidrawModelo.mjs';
 import { trasGuardar } from './guardado.mjs';
 import * as dibujo from './drawView.js';
@@ -47,6 +50,7 @@ let ribbon = null;
 let explorer = null;
 let backlinks = null;
 let split = null; // vista dividida: Código a la izquierda, Lectura a la derecha
+let arbolJson = null; // panel en árbol de los documentos .json (usa el mismo hueco que la vista dividida)
 let modoAntesDeDividir = 'read';
 
 // ---- Documentos abiertos (una pestaña por documento) ----
@@ -60,8 +64,10 @@ const AUTOSAVE_MS = 1500; // pausa tras el último cambio antes de guardar un di
 
 // Lectura: documento limpio (marcas ocultas), editable como en un procesador de textos.
 // Código: el Markdown tal cual.
-const modeExtensions = (mode) =>
-  mode === 'read' ? [livePreview({ reveal: false }), tableField, blockField] : [lineNumbers()];
+// Un .json siempre se ve como código: no tiene vista de Lectura.
+const modeExtensions = (mode, d = cur) =>
+  d && d.lang === 'json' ? [lineNumbers()]
+    : mode === 'read' ? [livePreview({ reveal: false }), tableField, blockField] : [lineNumbers()];
 
 // Enlace interno [[Nota]] bajo la posición, si lo hay.
 function wikilinkAt(state, pos) {
@@ -177,6 +183,7 @@ let countTimer = null;
 function updateCount(s) {
   clearTimeout(countTimer);
   if (cur && cur.kind === 'draw') { $('wordcount').textContent = ''; return; }
+  if (cur && cur.lang === 'json') { $('wordcount').textContent = `${s.doc.lines} ${s.doc.lines === 1 ? 'línea' : 'líneas'}`; return; }
   countTimer = setTimeout(() => {
     const n = (s.doc.toString().match(/\S+/g) || []).length;
     $('wordcount').textContent = `${n} ${n === 1 ? 'palabra' : 'palabras'}`;
@@ -190,10 +197,27 @@ function scheduleChanged() {
   changedTimer = setTimeout(() => emit('document:changed', { path: cur?.file || null }), 300);
 }
 
+const comunes = [history(), drawSelection(), EditorView.lineWrapping];
+// Compartimentos y aviso de cambios, comunes a todos los tipos de documento.
+function finales() {
+  return [
+    modeCompartment.of(modeExtensions(state.mode, null)),
+    pluginCompartment.of(pluginExtensions()),
+    EditorView.updateListener.of((u) => {
+      if (u.docChanged && cur) {
+        if (!cur.dirty) { cur.dirty = true; renderTabs(); }
+        updateTitle();
+        updateCount(u.state);
+        scheduleChanged();
+        split?.forward(u);
+        if (cur.lang === 'json') arbolJson?.update(() => u.state.doc.toString());
+      }
+      if ((u.docChanged || u.selectionSet) && ribbon) ribbon.update(formatState(u.state));
+    }),
+  ];
+}
 const baseExtensions = [
-  history(),
-  drawSelection(),
-  EditorView.lineWrapping,
+  ...comunes,
   placeholder('Escribe aquí o abre un fichero .md (Ctrl+O)'),
   markdown({ base: markdownLanguage, codeLanguages }),
   codeHighlight,
@@ -233,24 +257,23 @@ const baseExtensions = [
   ]),
   linkClicks,
   imagePaste,
-  modeCompartment.of(modeExtensions(state.mode)),
-  pluginCompartment.of(pluginExtensions()),
-  EditorView.updateListener.of((u) => {
-    if (u.docChanged && cur) {
-      if (!cur.dirty) { cur.dirty = true; renderTabs(); }
-      updateTitle();
-      updateCount(u.state);
-      scheduleChanged();
-      split?.forward(u);
-    }
-    if ((u.docChanged || u.selectionSet) && ribbon) ribbon.update(formatState(u.state));
-  }),
+  ...finales(),
+];
+// Documentos .json: lenguaje JSON y sin nada propio de Markdown.
+const jsonExtensions = [
+  ...comunes,
+  json(),
+  codeHighlight,
+  keymap.of([{ key: 'Mod-h', run: (v) => (openSearchPanel(v), true) }, ...defaultKeymap, ...historyKeymap, ...searchKeymap]),
+  ...finales(),
 ];
 
 // `draw` convierte el documento en un dibujo Excalidraw: { escena, antes, embebidos, latest, base }.
 // Su estado de texto queda vacío y oculto; el contenido vive en la escena.
 function newDocObj(file, content, mtimeMs, draw = null) {
+  const lang = !draw && esJson(file) ? 'json' : null;
   return {
+    lang,
     id: nextId++,
     file,
     mtimeMs,
@@ -259,7 +282,7 @@ function newDocObj(file, content, mtimeMs, draw = null) {
     untitled: file ? 0 : ++untitledCount,
     kind: draw ? 'draw' : 'text',
     draw,
-    state: EditorState.create({ doc: draw ? '' : content, extensions: baseExtensions }),
+    state: EditorState.create({ doc: draw ? '' : content, extensions: lang === 'json' ? jsonExtensions : baseExtensions }),
   };
 }
 
@@ -269,6 +292,24 @@ cur = first;
 
 const view = new EditorView({ parent: $('editor'), state: first.state });
 split = createSplitView({ main: view, left: $('editor'), right: $('editor2') });
+arbolJson = createJsonView({
+  container: $('editor2'),
+  main: scroller(),
+  onCopy: (ruta) => {
+    navigator.clipboard.writeText(ruta).then(() => toast(`Ruta copiada: ${ruta}`), () => toast('No se pudo copiar la ruta.', true));
+  },
+  onGoto: (linea, columna) => {
+    const l = view.state.doc.line(Math.min(linea, view.state.doc.lines));
+    view.dispatch({ selection: { anchor: Math.min(l.from + columna - 1, l.to) }, scrollIntoView: true });
+    view.focus();
+  },
+  onFormat: () => {
+    const r = formatear(view.state.doc.toString());
+    if (!r.ok) return toast(`No se puede formatear: ${r.error}`, true);
+    if (r.texto !== view.state.doc.toString()) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: r.texto } });
+    toast('JSON formateado.');
+  },
+});
 
 const docName = (d) => {
   if (d.file) return d.file.split(window.api.platform === 'win32' ? /[\\/]/ : /\//).pop();
@@ -361,12 +402,17 @@ function activate(doc) {
   document.body.classList.toggle('draw-active', isDraw);
   if (!isDraw) document.body.classList.remove('draw-zen');
   if (!isDraw) { lastText = doc; showZoom(state.zoom); }
+  document.body.classList.toggle('json-active', doc.lang === 'json');
   // La carpeta base se fija antes de montar el estado para que las imágenes relativas se resuelvan bien.
   setBaseDir(doc.file ? dirname(doc.file) : null);
   view.setState(doc.state);
-  view.dispatch({ effects: modeCompartment.reconfigure(modeExtensions(state.mode)) });
+  const isJson = doc.lang === 'json';
+  view.dispatch({ effects: modeCompartment.reconfigure(modeExtensions(state.mode, doc)) });
   applyPluginExtensions();
-  if (split.isOpen()) isDraw ? cerrarDividida(true) : split.update(view.state.doc);
+  if (split.isOpen()) (isDraw || isJson) ? cerrarDividida(true) : split.update(view.state.doc);
+  // Un .json se abre con su árbol al lado (salvo que el usuario lo haya cerrado en ese documento).
+  if (isJson && !doc.sinArbol) arbolJson.open(() => view.state.doc.toString());
+  else arbolJson.close();
   $('editor').classList.toggle('source', state.mode === 'source');
   if (!$('banner').dataset.sticky) $('banner').hidden = true;
   renderTabs();
@@ -601,6 +647,10 @@ function cerrarDividida(volver = false) {
   if (volver) setMode(modoAntesDeDividir);
 }
 function alternarDividida() {
+  if (cur && cur.lang === 'json') {
+    cur.sinArbol = arbolJson.isOpen();
+    return cur.sinArbol ? arbolJson.close() : arbolJson.open(() => view.state.doc.toString());
+  }
   if (split.isOpen()) return cerrarDividida(true);
   if (!cur || cur.kind === 'draw') return toast('La vista dividida es para documentos de texto, no para dibujos.');
   modoAntesDeDividir = state.mode;
@@ -612,7 +662,7 @@ function alternarDividida() {
 function setMode(mode) {
   cerrarDividida(); // elegir Lectura o Código sale de la vista dividida
   state.mode = mode;
-  view.dispatch({ effects: modeCompartment.reconfigure(modeExtensions(mode)) });
+  view.dispatch({ effects: modeCompartment.reconfigure(modeExtensions(mode, cur)) });
   $('editor').classList.toggle('source', mode === 'source');
   ribbon.setActive({ 'mode-read': mode === 'read', 'mode-source': mode === 'source' });
   view.focus();
@@ -1073,7 +1123,7 @@ window.addEventListener('wheel', (e) => {
 window.api.onOpenFile(openFile);
 
 // ---- Arrastrar ficheros .md sobre la ventana: cada uno se abre en su pestaña ----
-const MD_RE = /\.(md|markdown|txt)$/i;
+const MD_RE = /\.(md|markdown|txt|json)$/i;
 const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
 let dragDepth = 0;
 const endDrag = () => { dragDepth = 0; $('dropzone').hidden = true; };
@@ -1107,7 +1157,7 @@ window.addEventListener('drop', async (e) => {
     else if (MD_RE.test(p)) files.push(p);
     else skipped++;
   }
-  if (skipped) showBanner('Solo se pueden abrir ficheros .md, .markdown o .txt, o carpetas.');
+  if (skipped) showBanner('Solo se pueden abrir ficheros .md, .markdown, .txt o .json, o carpetas.');
   for (const p of files) await openFile(p);
 }, true);
 
