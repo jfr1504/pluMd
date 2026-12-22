@@ -111,7 +111,7 @@ function itemHtml(it) {
   return '';
 }
 
-const groupHtml = (g) => `<div class="grp"><div class="grp-body">${g.items.map(itemHtml).join('')}</div><div class="grp-label">${g.label}</div></div>`;
+const groupHtml = (g) => `<div class="grp" data-grp="${g.label}"><div class="grp-body">${g.items.map(itemHtml).join('')}</div><div class="grp-label">${g.label}</div></div>`;
 
 export function createRibbon({ run }) {
   const panels = document.getElementById('panels');
