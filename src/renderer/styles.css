@@ -446,6 +446,7 @@ body.focus #titlebar, body.focus #tabs, body.focus #panels, body.focus #sidebar,
 
 /* Visor de JSON en árbol (panel derecho de los documentos .json) */
 #editor2:has(> .jt) { padding: 0; }
+:root[data-estetica='folio'] #editor2:has(> .jt) { padding: 0; } /* Folio da margen de hoja al panel derecho; el árbol lo quiere a ras */
 .jt { font-family: var(--font-mono); font-size: calc(13px * var(--zoom, 1)); color: var(--text); }
 .jt-bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; padding: 8px 10px; background: var(--bg-2); border-bottom: 1px solid var(--border); }
 .jt-search { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--r-s); background: var(--bg); color: var(--text); font: inherit; }
